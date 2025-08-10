@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>YSohbet — Ayarlı Sürüm</title>
+<style>
+:root{
+  --bg:#0f1220; --panel:#161722; --muted:#9aa0ad; --accent:#5865f2; --accent-2:#3b82f6;
+  --danger:#ef4444; --radius:12px; --glass: rgba(255,255,255,0.02);
+  --font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+}
+[data-theme="light"]{
+  --bg:#f5f7fb; --panel:#ffffff; --muted:#6b7280; --accent:#2563eb; --accent-2:#0ea5e9; --glass: rgba(0,0,0,0.03);
+  color: #0b1220;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; font-family:var(--font-family); background:var(--bg); color: #eef0f6;
+  -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+}
+
+/* Panels */
+.panel{display:none; align-items:center; justify-content:center; height:100vh; width:100%;}
+.panel.active{display:flex}
+
+/* Card */
+.card{
+  width:360px; background:var(--panel); border-radius:12px; padding:22px; box-shadow:0 8px 30px rgba(0,0,0,0.6);
+  text-align:center;
+}
+.brand{font-size:24px;margin:6px 0}
+.small{font-size:13px;color:var(--muted)}
+.info{background:linear-gradient(180deg, rgba(88,101,242,0.06), rgba(59,130,246,0.02)); border-radius:8px;padding:10px;margin-bottom:10px;color:inherit}
+
+/* inputs and buttons */
+input{width:100%; padding:10px 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.03); margin:8px 0; background:var(--glass); color:inherit}
+input:focus{box-shadow:0 6px 24px rgba(59,130,246,0.06); transform:translateY(-2px)}
+.row{display:flex; gap:10px; justify-content:center; margin-top:10px}
+.btn{padding:9px 12px;border-radius:10px;border:0;cursor:pointer;font-weight:600}
+.btn.primary{background:var(--accent); color:#fff}
+.btn.ghost{background:transparent; color:var(--accent); border:1px solid rgba(255,255,255,0.03)}
+.btn.small{padding:6px 8px;font-size:13px}
+.btn.danger{background:var(--danger); color:#fff}
+
+/* main layout */
+.main-layout{display:flex; gap:18px; width:100%; height:100vh; padding:18px; box-sizing:border-box}
+.sidebar{width:260px; background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:12px}
+.server-list{list-style:none;padding:0;margin:0; display:flex; flex-direction:column; gap:8px}
+.server-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;cursor:pointer;background:rgba(255,255,255,0.02)}
+.server-item.active{background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:white}
+.add-server{display:flex; gap:8px}
+.channels{margin-top:6px}
+.channel-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.channel-item{padding:8px;border-radius:6px;cursor:pointer;color:var(--muted)}
+.channel-item.active{color:var(--accent); font-weight:700}
+
+/* center */
+.center{flex:1; display:flex; flex-direction:column}
+.chat-top{display:flex; justify-content:space-between; align-items:flex-end}
+.chat-messages{flex:1; background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.02)); border-radius:12px; padding:16px; overflow-y:auto; border:1px solid rgba(255,255,255,0.02)}
+.msg{display:block;margin-bottom:10px;padding:10px 14px;border-radius:10px;max-width:72%;background:rgba(255,255,255,0.02)}
+.msg.me{background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:#fff; margin-left:auto}
+.msg .meta{display:block;font-size:12px;color:var(--muted); margin-bottom:6px}
+.msg .ts{font-size:11px;color:var(--muted); position:absolute; right:8px; top:8px}
+.msg .del{position:absolute; right:8px; bottom:8px; cursor:pointer; font-size:14px}
+
+/* chat input */
+.chat-input{display:flex; gap:10px; margin-top:12px}
+.chat-input input{flex:1;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:var(--glass)}
+.chat-input button{padding:10px 18px;border-radius:10px;background:var(--accent);color:white}
+
+/* rightbar */
+.rightbar{width:220px;border-radius:12px;padding:12px;background:linear-gradient(0deg, rgba(255,255,255,0.01), transparent); display:flex; flex-direction:column; gap:12px}
+.user-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.user-item{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;background:rgba(255,255,255,0.02); cursor:pointer}
+.user-avatar{width:34px;height:34px;border-radius:50%;background:#334155;display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+.profile-box{margin-top:auto; display:flex; align-items:center; gap:10px}
+.avatar{width:48px;height:48px;border-radius:50%;background:#334155;display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+
+/* settings modal */
+.modal-backdrop{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center}
+.modal{width:560px;background:var(--panel);border-radius:12px;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,0.6)}
+.modal h3{margin-top:0}
+.form-row{display:flex;gap:10px;align-items:center;margin:10px 0}
+.small-muted{font-size:13px;color:var(--muted)}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0f1724;color:#eee;padding:10px 14px;border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,0.6)}
+.toast.hidden{display:none}
+
+/* misc */
+.hidden{display:none}
+.error{color:#ffb4b4;margin-top:8px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login-panel" class="panel">
+  <div class="card">
+    <h1 class="brand">YSohbet</h1>
+    <div class="small-muted">E-posta veya kullanıcı adı ile giriş yapın</div>
+    <input id="login-identifier" placeholder="Kullanıcı adı veya E-posta" />
+    <input id="login-password" type="password" placeholder="Şifre" />
+    <div class="row">
+      <button id="btn-login" class="btn primary">Giriş Yap</button>
+      <button id="btn-show-register" class="btn ghost">Kayıt Ol</button>
+    </div>
+    <div id="login-error" class="error hidden"></div>
+  </div>
+</section>
+
+<!-- REGISTER -->
+<section id="register-panel" class="panel">
+  <div class="card">
+    <h1 class="brand">YSohbet</h1>
+    <div class="info"><strong>Merhaba YSohbete hoş geldin!</strong><div>Kendine basit ve hızlı bir şekilde bir hesap oluştur ve eğlenceye başla!</div></div>
+    <input id="reg-username" placeholder="Kullanıcı adı" />
+    <input id="reg-email" placeholder="E-posta" />
+    <input id="reg-avatar" placeholder="Avatar URL (opsiyonel)" />
+    <input id="reg-password" type="password" placeholder="Şifre" />
+    <div class="row">
+      <button id="btn-register" class="btn primary">Kayıt Ol</button>
+      <button id="btn-show-login" class="btn ghost">Geri - Giriş</button>
+    </div>
+    <div id="register-error" class="error hidden"></div>
+  </div>
+</section>
+
+<!-- MAIN -->
+<section id="main-panel" class="panel">
+  <div class="main-layout">
+    <!-- LEFT -->
+    <aside class="sidebar">
+      <div class="sidebar-top" style="display:flex;justify-content:space-between;align-items:center">
+        <div class="app-title">YSohbet</div>
+        <div>
+          <button id="btn-open-settings" class="btn small ghost">Ayarlar</button>
+        </div>
+      </div>
+
+      <div class="servers">
+        <div class="server-header small-muted">Sunucular</div>
+        <ul id="server-list" class="server-list"></ul>
+        <div class="add-server">
+          <input id="new-server-name" placeholder="Yeni sunucu adı" />
+          <button id="btn-add-server" class="btn small">Ekle</button>
+        </div>
+      </div>
+
+      <div class="channels">
+        <div class="server-header small-muted">Kanallar</div>
+        <ul id="channel-list" class="channel-list"></ul>
+      </div>
+    </aside>
+
+    <!-- CENTER -->
+    <main class="center">
+      <div class="chat-top">
+        <h2 id="chat-title">Mesajlarım</h2>
+        <div class="controls">
+          <button id="btn-toggle-dm" class="btn small ghost">Mesajlarım (DM)</button>
+          <div id="current-server" class="small-muted">Sunucu: <span id="srv-name">—</span></div>
+        </div>
+      </div>
+
+      <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+
+      <div class="chat-input">
+        <input id="message-input" placeholder="Mesaj yaz..." />
+        <button id="btn-send" class="btn primary">Gönder</button>
+      </div>
+    </main>
+
+    <!-- RIGHT -->
+    <aside class="rightbar">
+      <div class="user-list-header small-muted">Çevrimiçi</div>
+      <ul id="user-list" class="user-list"></ul>
+
+      <div class="profile-box">
+        <div id="my-avatar" class="avatar"></div>
+        <div id="my-username" class="small-muted">—</div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- SETTINGS MODAL (hidden) -->
+<div id="settings-backdrop" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3>Ayarlar</h3>
+
+    <div class="form-row">
+      <label style="width:120px">Tema:</label>
+      <select id="setting-theme">
+        <option value="dark">Koyu</option>
+        <option value="light">Açık</option>
+      </select>
+      <span class="small-muted" style="margin-left:8px">Arayüz teması</span>
+    </div>
+
+    <div class="form-row">
+      <label style="width:120px">Yazı Tipi:</label>
+      <select id="setting-font">
+        <option value="Segoe UI, Tahoma, Arial, sans-serif">Segoe UI</option>
+        <option value="Arial, Helvetica, sans-serif">Arial</option>
+        <option value="\"Courier New\", monospace">Monospace</option>
+      </select>
+      <span class="small-muted" style="margin-left:8px">Fontu değiştir</span>
+    </div>
+
+    <hr/>
+
+    <div class="form-row">
+      <label style="width:120px">Sunucu Sil:</label>
+      <select id="setting-delete-server" style="flex:1"></select>
+      <button id="btn-delete-server" class="btn danger small">Sunucuyu Sil</button>
+    </div>
+
+    <div class="form-row">
+      <label style="width:120px">Hesabı Sil:</label>
+      <button id="btn-delete-account" class="btn danger">Hesabı Sil</button>
+    </div>
+
+    <div class="form-row" style="justify-content:flex-end">
+      <button id="btn-logout-settings" class="btn ghost small">Çıkış Yap</button>
+      <button id="btn-close-settings" class="btn small">Kapat</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+// ---------- Helpers ----------
+const $ = id => document.getElementById(id);
+const qs = sel => document.querySelector(sel);
+const qsa = sel => document.querySelectorAll(sel);
+function showToast(txt, ms=1800){ const t=$('toast'); t.textContent=txt; t.classList.remove('hidden'); clearTimeout(t._to); t._to=setTimeout(()=>t.classList.add('hidden'), ms); }
+function escapeHtml(s){ if(!s) return ''; return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ---------- Storage Models ----------
+function getUsers(){ return JSON.parse(localStorage.getItem('ys_users')||'[]'); }
+function saveUsers(a){ localStorage.setItem('ys_users', JSON.stringify(a)); }
+function addUser(u){ const a=getUsers(); a.push(u); saveUsers(a); }
+
+function getServers(){ return JSON.parse(localStorage.getItem('ys_servers')||'[]'); }
+function saveServers(a){ localStorage.setItem('ys_servers', JSON.stringify(a)); }
+function addServerObj(obj){ const a=getServers(); a.push(obj); saveServers(a); }
+function addServer(name){ const id='srv_'+Date.now(); addServerObj({id,name,channels:['general']}); return id; }
+function removeServerById(id){
+  const arr = getServers().filter(s=>s.id!==id); saveServers(arr);
+  // remove related messages keys
+  Object.keys(localStorage).forEach(k=>{
+    if(k.startsWith('ys_msgs_'+id+'__')) localStorage.removeItem(k);
+  });
+}
+
+function getMessages(serverId, channel){ const key='ys_msgs_'+serverId+'__'+channel; return JSON.parse(localStorage.getItem(key)||'[]'); }
+function saveMessages(serverId, channel, arr){ const key='ys_msgs_'+serverId+'__'+channel; localStorage.setItem(key, JSON.stringify(arr)); }
+function addMessageTo(serverId, channel, msg){ const a=getMessages(serverId,channel); a.push(msg); saveMessages(serverId,channel,a); }
+
+function setCurrentUser(u){ localStorage.setItem('ys_currentUser', u); }
+function getCurrentUser(){ return localStorage.getItem('ys_currentUser'); }
+function clearCurrentUser(){ localStorage.removeItem('ys_currentUser'); }
+
+function getSettings(){ return JSON.parse(localStorage.getItem('ys_settings')||'{}'); }
+function saveSettings(s){ localStorage.setItem('ys_settings', JSON.stringify(s)); }
+
+// ---------- DOM refs ----------
+const panels = { login: $('login-panel'), register: $('register-panel'), main: $('main-panel') };
+const btnShowRegister = $('btn-show-register'), btnShowLogin = $('btn-show-login');
+const btnLogin = $('btn-login'), btnRegister = $('btn-register');
+const loginIdentifier = $('login-identifier'), loginPassword = $('login-password');
+const regUsername = $('reg-username'), regEmail = $('reg-email'), regAvatar = $('reg-avatar'), regPassword = $('reg-password');
+const loginError = $('login-error'), registerError = $('register-error');
+
+const btnLogout = $('btn-logout'), btnOpenSettings = $('btn-open-settings');
+const serverListEl = $('server-list'), channelListEl = $('channel-list'), btnAddServer = $('btn-add-server'), newServerName = $('new-server-name');
+const chatMessagesEl = $('chat-messages'), msgInput = $('message-input'), btnSend = $('btn-send');
+const userListEl = $('user-list'), myAvatarEl = $('my-avatar'), myUsernameEl = $('my-username');
+const chatTitleEl = $('chat-title'), srvNameEl = $('srv-name');
+const btnToggleDM = $('btn-toggle-dm');
+
+// settings modal refs
+const settingsBackdrop = $('settings-backdrop');
+const settingTheme = $('setting-theme'), settingFont = $('setting-font');
+const settingDeleteServer = $('setting-delete-server');
+const btnDeleteServer = $('btn-delete-server'), btnDeleteAccount = $('btn-delete-account');
+const btnLogoutSettings = $('btn-logout-settings'), btnCloseSettings = $('btn-close-settings');
+
+// toast
+const toast = $('toast');
+
+// ---------- State ----------
+let currentServerId = null;
+let currentChannel = null;
+let dmMode = false;
+let dmTarget = null;
+
+// ---------- UI Functions ----------
+function showPanel(name){
+  Object.values(panels).forEach(p=>p.classList.remove('active'));
+  if(panels[name]) panels[name].classList.add('active');
+}
+
+// apply settings
+function applySettings(){
+  const s = getSettings();
+  document.documentElement.setAttribute('data-theme', s.theme==='light' ? 'light' : 'dark');
+  if(s.font) document.documentElement.style.setProperty('--font-family', s.font);
+  // update selects
+  settingTheme.value = s.theme || 'dark';
+  settingFont.value = s.font || getComputedStyle(document.documentElement).getPropertyValue('--font-family') || "Segoe UI, Tahoma, Arial, sans-serif";
+}
+function saveAndApplySettings(){ saveSettings({ theme: settingTheme.value, font: settingFont.value }); applySettings(); showToast('Ayarlar kaydedildi.'); }
+
+// ---------- Renderers ----------
+function renderServers(){
+  const arr = getServers();
+  serverListEl.innerHTML = '';
+  arr.forEach(s=>{
+    const li = document.createElement('li');
+    li.className = 'server-item';
+    li.dataset.id = s.id;
+    li.innerHTML = `<div style="width:36px;height:36px;border-radius:8px;background:rgba(255,255,255,0.03);display:flex;align-items:center;justify-content:center">${escapeHtml(s.name.charAt(0).toUpperCase())}</div><div style="margin-left:8px"><strong>${escapeHtml(s.name)}</strong><div class="small-muted">#${escapeHtml(s.name)}</div></div>`;
+    li.addEventListener('click', ()=>{ dmMode=false; dmTarget=null; selectServer(s.id); });
+    serverListEl.appendChild(li);
+  });
+  // populate delete-server select
+  settingDeleteServer.innerHTML = '<option value="">-- seç --</option>';
+  arr.forEach(s=> settingDeleteServer.appendChild(Object.assign(document.createElement('option'), { value:s.id, textContent:s.name })));
+}
+
+function renderChannels(){
+  channelListEl.innerHTML = '';
+  const servers = getServers();
+  const s = servers.find(x=>x.id===currentServerId);
+  if(!s) return;
+  s.channels = s.channels || ['general'];
+  s.channels.forEach(ch=>{
+    const li = document.createElement('li');
+    li.className = 'channel-item' + (ch===currentChannel ? ' active':'' );
+    li.dataset.ch = ch;
+    li.textContent = '# ' + ch;
+    li.addEventListener('click', ()=>{ dmMode=false; dmTarget=null; selectChannel(ch); });
+    channelListEl.appendChild(li);
+  });
+}
+
+function renderMessages(){
+  chatMessagesEl.innerHTML = '';
+  if(dmMode){
+    renderDMMessages();
+    return;
+  }
+  if(!currentServerId || !currentChannel) return;
+  const msgs = getMessages(currentServerId,currentChannel) || [];
+  msgs.forEach((m, idx)=>{
+    const div = document.createElement('div');
+    div.className = 'msg' + (m.user===getCurrentUser() ? ' me' : '');
+    div.innerHTML = `<span class="meta">${escapeHtml(m.user)}</span><div class="text">${escapeHtml(m.text)}</div><span class="ts">${new Date(m.ts).toLocaleTimeString()}</span>`;
+    if(m.user===getCurrentUser()){
+      const del = document.createElement('span');
+      del.className='del'; del.textContent='🗑️';
+      del.addEventListener('click', ()=> {
+        if(confirm('Mesajı silmek istediğinize emin misiniz?')){
+          const arr = getMessages(currentServerId,currentChannel); arr.splice(idx,1); saveMessages(currentServerId,currentChannel,arr); renderMessages();
+        }
+      });
+      div.appendChild(del);
+    }
+    chatMessagesEl.appendChild(div);
+  });
+  chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+}
+
+function renderDMMessages(){
+  if(!dmTarget) return;
+  const cu = getCurrentUser();
+  const key = ['dm', cu, dmTarget].sort().join('__');
+  const msgs = JSON.parse(localStorage.getItem('ys_dm_'+key)||'[]');
+  chatMessagesEl.innerHTML = '';
+  msgs.forEach((m, idx)=>{
+    const div = document.createElement('div');
+    div.className = 'msg' + (m.user===cu ? ' me' : '');
+    div.innerHTML = `<span class="meta">${escapeHtml(m.user)}</span><div class="text">${escapeHtml(m.text)}</div><span class="ts">${new Date(m.ts).toLocaleTimeString()}</span>`;
+    if(m.user===cu){
+      const del = document.createElement('span');
+      del.className='del'; del.textContent='🗑️';
+      del.addEventListener('click', ()=> {
+        if(confirm('Mesajı silmek istediğinize emin misiniz?')){
+          const arr = JSON.parse(localStorage.getItem('ys_dm_'+key)||'[]'); arr.splice(idx,1); localStorage.setItem('ys_dm_'+key, JSON.stringify(arr)); renderDMMessages();
+        }
+      });
+      div.appendChild(del);
+    }
+    chatMessagesEl.appendChild(div);
+  });
+  chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+}
+
+function renderUserList(){
+  const users = getUsers();
+  userListEl.innerHTML = '';
+  users.forEach(u=>{
+    const li = document.createElement('li');
+    li.className = 'user-item ' + (Math.random()>0.2 ? 'online':'');
+    li.innerHTML = `<div class="user-avatar">${u.avatar?'<img src="'+escapeHtml(u.avatar)+'" style="width:100%;height:100%;border-radius:50%">':escapeHtml(u.username.charAt(0).toUpperCase())}</div><div><strong>${escapeHtml(u.username)}</strong><div class="small-muted">${escapeHtml(u.email)}</div></div>`;
+    li.addEventListener('click', ()=> {
+      if(getCurrentUser()===u.username){ showToast('Kendine mesaj atamazsın.'); return; }
+      dmMode=true; dmTarget=u.username; $('chat-title').textContent = 'Özel Mesaj — ' + u.username; renderMessages();
+    });
+    userListEl.appendChild(li);
+  });
+}
+
+function renderProfileBox(){
+  const cu = getCurrentUser(); if(!cu) return;
+  const users = getUsers(); const me = users.find(u=>u.username===cu);
+  if(me){ myAvatarEl.innerHTML = me.avatar ? '<img src="'+escapeHtml(me.avatar)+'" style="width:100%;height:100%;border-radius:50%">' : escapeHtml(me.username.charAt(0).toUpperCase()); myUsernameEl.textContent = me.username; }
+}
+
+// ---------- Selection helpers ----------
+function selectServer(id){
+  currentServerId = id;
+  const servers = getServers();
+  const s = servers.find(x=>x.id===id);
+  srvNameEl.textContent = s ? s.name : '—';
+  // ensure channel set
+  currentChannel = s && s.channels && s.channels[0] ? s.channels[0] : null;
+  renderChannels(); renderMessages(); highlightActiveServer();
+}
+function selectChannel(ch){
+  currentChannel = ch; renderChannels(); renderMessages();
+}
+function highlightActiveServer(){ qsa('.server-item').forEach(el=> el.classList.toggle('active', el.dataset.id===currentServerId)); qsa('.channel-item').forEach(el=> el.classList.toggle('active', el.dataset.ch===currentChannel)); }
+
+// ---------- Events ----------
+
+// show register/login
+btnShowRegister.addEventListener('click', ()=> { showPanel('register'); loginError.classList.add('hidden'); });
+btnShowLogin.addEventListener('click', ()=> { showPanel('login'); registerError.classList.add('hidden'); });
+
+// register
+btnRegister.addEventListener('click', ()=>{
+  const username = regUsername.value.trim(), email = regEmail.value.trim(), avatar = regAvatar.value.trim(), password = regPassword.value.trim();
+  registerError.classList.add('hidden');
+  if(!username||!email||!password){ registerError.textContent='Lütfen tüm alanları doldurun.'; registerError.classList.remove('hidden'); return; }
+  const users = getUsers();
+  if(users.some(u=>u.email.toLowerCase()===email.toLowerCase())){ registerError.textContent='Bu e-posta zaten kayıtlı.'; registerError.classList.remove('hidden'); return; }
+  if(users.some(u=>u.username.toLowerCase()===username.toLowerCase())){ registerError.textContent='Bu kullanıcı adı alınmış.'; registerError.classList.remove('hidden'); return; }
+  addUser({username, email, avatar, password});
+  showToast('Kayıt başarılı! Giriş yapabilirsiniz.');
+  loginIdentifier.value = email; regUsername.value=''; regEmail.value=''; regAvatar.value=''; regPassword.value='';
+  showPanel('login');
+});
+
+// login
+btnLogin.addEventListener('click', ()=>{
+  const id = loginIdentifier.value.trim(), pass = loginPassword.value.trim();
+  loginError.classList.add('hidden');
+  if(!id||!pass){ loginError.textContent='Lütfen tüm alanları doldurun.'; loginError.classList.remove('hidden'); return; }
+  const user = findUserByIdentifier(id);
+  if(!user || user.password !== pass){ loginError.textContent='Kullanıcı veya şifre hatalı.'; loginError.classList.remove('hidden'); return; }
+  setCurrentUser(user.username);
+  renderProfileBox();
+  initMainUI();
+  showPanel('main');
+  showToast('Giriş başarılı — hoşgeldin ' + user.username);
+});
+
+// logout (from header)
+btnLogout.addEventListener('click', ()=> { if(confirm('Çıkış yapmak istediğinize emin misiniz?')){ clearCurrentUser(); showPanel('login'); } });
+
+// add server
+btnAddServer.addEventListener('click', ()=>{
+  const name = newServerName.value.trim();
+  if(!name){ showToast('Sunucu adı boş olamaz.'); return; }
+  const id = addServer(name);
+  renderServers(); selectServer(id); newServerName.value=''; showToast('Sunucu eklendi.');
+});
+
+// double-click server to add channel
+serverListEl.addEventListener('dblclick', e=>{
+  const li = e.target.closest('.server-item'); if(!li) return;
+  const id = li.dataset.id;
+  const name = prompt('Yeni kanal adı:'); if(!name) return;
+  const servers = getServers(); const s = servers.find(x=>x.id===id);
+  if(s){ s.channels = s.channels || []; s.channels.push(name); saveServers(servers); if(currentServerId===id) renderChannels(); showToast('Kanal eklendi.'); }
+});
+
+// send message
+btnSend.addEventListener('click', sendMessage);
+msgInput.addEventListener('keypress', e=> { if(e.key==='Enter') sendMessage(); });
+function sendMessage(){
+  const text = msgInput.value.trim(); if(!text) return;
+  if(dmMode){
+    if(!dmTarget){ showToast('Önce DM hedefi seçin.'); return; }
+    const cu = getCurrentUser(); const key = ['dm', cu, dmTarget].sort().join('__'); const msgs = JSON.parse(localStorage.getItem('ys_dm_'+key)||'[]'); msgs.push({user:cu,text,ts:Date.now()}); localStorage.setItem('ys_dm_'+key, JSON.stringify(msgs)); renderDMMessages(); msgInput.value=''; return;
+  }
+  if(!currentServerId||!currentChannel){ showToast('Önce bir sunucu ve kanal seçin.'); return; }
+  const cu = getCurrentUser(); const msg = {user:cu,text,ts:Date.now()}; addMessageTo(currentServerId,currentChannel,msg); renderMessages(); msgInput.value='';
+}
+
+// toggle DM
+btnToggleDM.addEventListener('click', ()=>{
+  dmMode = !dmMode;
+  if(dmMode){
+    const users = getUsers().filter(u=>u.username!==getCurrentUser());
+    if(users.length===0){ showToast('Başka kullanıcı yok.'); dmMode=false; return; }
+    dmTarget = users[0].username;
+    $('chat-title').textContent = 'Özel Mesaj — ' + dmTarget;
+    renderMessages();
+  } else {
+    $('chat-title').textContent = 'Mesajlarım';
+    renderMessages();
+  }
+});
+
+// settings open/close
+btnOpenSettings.addEventListener('click', ()=> {
+  // populate delete-server select
+  const servers = getServers();
+  settingDeleteServer.innerHTML = '<option value="">-- seç --</option>';
+  servers.forEach(s=> settingDeleteServer.appendChild(Object.assign(document.createElement('option'), { value:s.id, textContent:s.name })));
+  // show modal
+  settingsBackdrop.classList.remove('hidden');
+  applySettings();
+});
+btnCloseSettings.addEventListener('click', ()=> settingsBackdrop.classList.add('hidden'));
+settingsBackdrop.addEventListener('click', (e)=> { if(e.target===settingsBackdrop) settingsBackdrop.classList.add('hidden'); });
+
+// save settings on change
+settingTheme.addEventListener('change', saveAndApplySettings);
+settingFont.addEventListener('change', saveAndApplySettings);
+
+// delete server
+btnDeleteServer.addEventListener('click', ()=>{
+  const id = settingDeleteServer.value; if(!id){ showToast('Silinecek sunucu seçin.'); return; }
+  if(confirm('Sunucuyu ve içindeki tüm mesajları kalıcı olarak silmek istediğinize emin misiniz?')){ removeServerById(id); renderServers(); if(currentServerId===id){ currentServerId=null; renderChannels(); renderMessages(); } showToast('Sunucu silindi.'); settingDeleteServer.value=''; }
+});
+
+// delete account
+btnDeleteAccount.addEventListener('click', ()=>{
+  if(!confirm('Hesabınızı kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.')) return;
+  const cu = getCurrentUser(); if(!cu){ showToast('Önce giriş yapın.'); return; }
+  const users = getUsers().filter(u=>u.username!==cu); saveUsers(users); clearCurrentUser(); showToast('Hesabınız silindi.'); showPanel('login');
+});
+
+// logout from settings
+btnLogoutSettings.addEventListener('click', ()=> {
+  if(confirm('Çıkış yapmak istediğinize emin misiniz?')){ clearCurrentUser(); showPanel('login'); settingsBackdrop.classList.add('hidden'); }
+});
+
+// ---------- Init / helpers ----------
+function findUserByIdentifier(id){
+  if(!id) return null;
+  const s = id.trim().toLowerCase();
+  return getUsers().find(u=> u.email.toLowerCase()===s || u.username.toLowerCase()===s);
+}
+
+function initDefaults(){
+  // seed servers if none
+  if(getServers().length===0) {
+    addServerObj({id:'srv_genel', name:'genel', channels:['general']});
+    addServerObj({id:'srv_kod', name:'kod', channels:['kod']});
+  }
+  // seed demo user (optional) - comment if you don't want
+  if(getUsers().length===0){
+    addUser({username:'demo', email:'demo@example.com', avatar:'', password:'demo'});
+  }
+  // apply saved settings
+  applySettings();
+}
+
+function initMainUI(){
+  renderServers(); renderChannels(); renderMessages(); renderUserList(); renderProfileBox(); highlightActiveServer();
+}
+
+// on load: session check
+document.addEventListener('DOMContentLoaded', ()=>{
+  initDefaults();
+  const cu = getCurrentUser();
+  if(cu){
+    renderProfileBox(); initMainUI(); showPanel('main');
+  } else {
+    showPanel('login');
+  }
+});
+</script>
+</body>
+</html>
